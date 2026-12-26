@@ -10,8 +10,21 @@ export function SectionHeading({ kicker, title, action, onAction }: {
 }) {
   return (
     <div className="section-heading">
-      <div>{kicker && <span>{kicker}</span>}<h2>{title}</h2></div>
-      {action && <button onClick={onAction}>{action}<ArrowRight size={15} /></button>}
+      <div>
+        {kicker && (
+          <span className="showroom-eyebrow">
+            <i aria-hidden="true" />
+            {kicker}
+          </span>
+        )}
+        <h2>{title}</h2>
+      </div>
+      {action && (
+        <button type="button" className="section-action-link" onClick={onAction}>
+          {action}
+          <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
+        </button>
+      )}
     </div>
   );
 }

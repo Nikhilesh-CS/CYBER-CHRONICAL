@@ -1,5 +1,25 @@
 import type { Metadata } from "next";
+import localFont from "next/font/local";
 import "./globals.css";
+
+const cabinetGrotesk = localFont({
+  src: [
+    { path: "./fonts/cabinet-grotesk-700.woff2", weight: "700", style: "normal" },
+    { path: "./fonts/cabinet-grotesk-800.woff2", weight: "800", style: "normal" },
+  ],
+  variable: "--font-display",
+  display: "swap",
+});
+
+const satoshi = localFont({
+  src: [
+    { path: "./fonts/satoshi-400.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/satoshi-500.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/satoshi-700.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-body",
+  display: "swap",
+});
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "/CYBER-CHRONICAL";
 const title = "Cyber Chronicle | Trusted Cybersecurity News. Simplified.";
@@ -26,7 +46,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${cabinetGrotesk.variable} ${satoshi.variable}`}>
       <body>{children}</body>
     </html>
   );

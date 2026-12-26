@@ -81,6 +81,7 @@ export function CyberChronicleApp({
   const [saved, setSaved] = useState<string[]>([]);
   const [savedArchive, setSavedArchive] = useState<RealIntelligenceItem[]>([]);
   const [readAlerts, setReadAlerts] = useState<string[]>([]);
+  const [readStories, setReadStories] = useState<string[]>([]);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [refreshMessage, setRefreshMessage] = useState<string | null>(null);
   const [appNotice, setAppNotice] = useState<string | null>(null);
@@ -138,6 +139,7 @@ export function CyberChronicleApp({
       }
       setSaved(readStoryIds(window.localStorage, "cyber-chronicle-saved"));
       setReadAlerts(readStoryIds(window.localStorage, "cyber-chronicle-read-alerts"));
+      setReadStories(readStoryIds(window.localStorage, "cyber-chronicle-read-stories"));
     }, 0);
     const timer = window.setInterval(() => void refresh(), 5 * 60_000);
     const resume = () => void refresh();
@@ -409,6 +411,16 @@ export function CyberChronicleApp({
         return next;
       });
     }
+    setReadStories((current) => {
+      if (current.includes(item.id)) return current;
+      const next = [...current, item.id].slice(-200);
+      try {
+        window.localStorage.setItem("cyber-chronicle-read-stories", JSON.stringify(next));
+      } catch {
+        // ignore storage quota errors
+      }
+      return next;
+    });
   };
 
   const openStoryById = useCallback(async (storyId: string, addToHistory = true, trackInterest = true) => {
@@ -669,11 +681,11 @@ export function CyberChronicleApp({
         }}
       />;
       case "learn": return <AcademyView progress={academyProgress} onProgressChange={setAcademyProgress} stories={cyberItems} onOpenStory={markAsRead} />;
-      default: return <HomeScreen data={data} edition={edition} editionItems={editionItems} activeDomain={activeDomain}
+      default: return <HomeScreen data={data} theme={theme} edition={edition} editionItems={editionItems} activeDomain={activeDomain}
         visibleDomains={visibleDomains} query={query} filters={filters} isScopedView={isScopedView} isRefreshing={isRefreshing}
         filteredCount={filtered.length} stateOnly={stateOnly} followedState={preferences.followedState} stateFilterAvailable={stateFilterAvailable}
         followedStateStoryCount={followedStateStoryCount} personalized={Boolean(interestProfile && interestProfile.engagementCount >= 2)}
-        currentLessonTitle={currentLesson?.title} saved={saved} visibleStoryCount={visibleStoryCount} hero={hero}
+        currentLessonTitle={currentLesson?.title} saved={saved} readStories={readStories} visibleStoryCount={visibleStoryCount} hero={hero}
         activeBreakingStory={activeBreakingStory} briefingStories={briefingStories} remainingFilteredStories={remainingFilteredStories}
         sections={{ activeThreats, threatIntel, breaches, aiTech, globalIntel, india, enterprise, latestFeed }}
         markAsRead={markAsRead} toggleSaved={toggleSaved} handleTabChange={handleTabChange} handleDomainChange={handleDomainChange}
@@ -696,13 +708,15 @@ export function CyberChronicleApp({
 
       <EditionHeader data={data} now={rankingNow} edition={edition} domain={activeDomain} domains={visibleDomains}
         query={query} mobileMenu={mobileMenu} isOnline={isOnline} isRefreshing={isRefreshing} canInstall={Boolean(installPrompt)}
-        theme={theme} breaking={activeBreakingStory} refreshMessage={refreshMessage} notice={appNotice}
+        theme={theme} savedCount={saved.length} unreadAlertCount={alerts.filter(item => !readAlerts.includes(item.id)).length}
+        breaking={activeBreakingStory} refreshMessage={refreshMessage} notice={appNotice}
         onEditionChange={handleEditionChange} onDomainChange={handleDomainChange} onQueryChange={(value) => {
           if (mobileTab !== "home") handleDomainChange("Latest");
           setQuery(value);
           setVisibleStoryCount(24);
         }} onToggleMenu={() => setMobileMenu((value) => !value)} onToggleTheme={toggleTheme}
         onRefresh={() => void refresh(true)} onInstall={() => void install()}
+        onOpenSaved={() => handleTabChange("saved")}
         onOpenSources={() => handleSettingsPageChange("sources")} onOpenStory={markAsRead}
         onDismissRefresh={() => setRefreshMessage(null)} onDismissNotice={() => setAppNotice(null)} />
 
@@ -711,10 +725,51 @@ export function CyberChronicleApp({
       </PullToRefresh>
 
       <footer className="site-footer">
-        <div className="footer-brand"><strong>{PROJECT.name}</strong><span>Trusted Cybersecurity News. Simplified.</span></div>
-        <div><a href={`${SITE_BASE_PATH}/digest/`}>Daily &amp; weekly digest</a><a href={`${SITE_BASE_PATH}/feed.xml`}>RSS</a><a href="#standards">Editorial Standards</a><a href={`${PROJECT.repository}/issues/new/choose`}>Feedback</a><button onClick={() => void refresh(true)}>Refresh Edition</button></div>
-        <div className="footer-creator"><span>Built & maintained by <strong>{PROJECT.creator.name}</strong></span><nav aria-label="Creator profiles">{CREATOR_LINKS.map((link) => <a key={link.key} href={link.href} target="_blank" rel="noopener noreferrer">{link.label}<ExternalLink size={10} aria-hidden="true" /></a>)}</nav></div>
-        <small>Live source metadata · Original plain-language explanations · Every story links to evidence</small>
+        <div className="footer-inner">
+          <div className="footer-top">
+            <div className="footer-brand">
+              <strong>{PROJECT.name}</strong>
+              <span className="footer-tagline">Trusted Cybersecurity News. Simplified.</span>
+              <p className="footer-note">Live source metadata · Original plain-language explanations · Every story links to evidence</p>
+            </div>
+
+            <div className="footer-columns">
+              <div className="footer-col">
+                <span className="footer-col-label">Edition</span>
+                <button type="button" onClick={() => handleEditionChange("cyber")}>Cyber Edition</button>
+                <a href={`${SITE_BASE_PATH}/digest/`}>Daily &amp; weekly digest</a>
+                <a href={`${SITE_BASE_PATH}/feed.xml`}>RSS</a>
+                <button type="button" onClick={() => handleTabChange("learn")}>Cyber Academy</button>
+                <button type="button" onClick={() => void refresh(true)}>Refresh Edition</button>
+              </div>
+
+              <div className="footer-col">
+                <span className="footer-col-label">Standards</span>
+                <a href="#standards">Editorial Standards</a>
+                <button type="button" onClick={() => handleSettingsPageChange("sources")}>Intelligence Sources</button>
+                <button type="button" onClick={() => handleSettingsPageChange("privacy")}>Privacy &amp; Data</button>
+                <a href={`${PROJECT.repository}/issues/new/choose`}>Feedback</a>
+              </div>
+
+              <div className="footer-col">
+                <span className="footer-col-label">Connect</span>
+                <nav aria-label="Creator profiles">
+                  {CREATOR_LINKS.map((link) => (
+                    <a key={link.key} href={link.href} target="_blank" rel="noopener noreferrer">
+                      {link.label}
+                      <ExternalLink size={12} strokeWidth={1.8} aria-hidden="true" />
+                    </a>
+                  ))}
+                </nav>
+              </div>
+            </div>
+          </div>
+
+          <div className="footer-creator">
+            <span>Built &amp; maintained by <strong>{PROJECT.creator.name}</strong></span>
+            <small>100% static · Zero ad tracking · Source-linked reporting</small>
+          </div>
+        </div>
       </footer>
 
       <MobileTabBar
